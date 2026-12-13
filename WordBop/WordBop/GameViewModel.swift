@@ -17,6 +17,24 @@ struct SelectedLetter {
 	let col: Int
 }
 
+enum WordSubmissionFeedback {
+	enum Rejection {
+		case disconnected, invalid, duplicate
+	}
+
+	enum Bonus {
+		case chain, multiplier, dailyBopMultiplier, dailyBop, bopQuest
+	}
+
+	case rejected(Rejection)
+	case accepted(id: UUID, word: String, points: Int, bonus: Bonus?)
+
+	var acceptedID: UUID? {
+		guard case .accepted(let id, _, _, _) = self else { return nil }
+		return id
+	}
+}
+
 struct PlayerRank {
 	let threshold: Int
 	let title: String
@@ -551,6 +569,7 @@ final class GameViewModel {
 	}
 	var bubbles: [Bubble] = []
 	var selected: [SelectedLetter] = []
+	var wordSubmissionFeedback: WordSubmissionFeedback?
 	var score = 0
 	var wordCount = 0
 	var totalLettersUsed = 0
@@ -868,6 +887,7 @@ final class GameViewModel {
 		}
 		bubbles = []
 		selected = []
+		wordSubmissionFeedback = nil
 		score = 0
 		wordCount = 0
 		totalLettersUsed = 0
@@ -1001,6 +1021,7 @@ final class GameViewModel {
 	}
 
 	private func selectBubble(_ bubble: Bubble) {
+		wordSubmissionFeedback = nil
 		if selected.isEmpty { audio.resetSelectSound() }
 		selected.append(SelectedLetter(
 			bubbleId: bubble.id,
@@ -1013,6 +1034,7 @@ final class GameViewModel {
 	}
 
 	private func deselectBubble(_ bubble: Bubble) {
+		wordSubmissionFeedback = nil
 		replaceBubbleIfBopAway(id: bubble.id)
 		selected.removeAll { $0.bubbleId == bubble.id }
 		audio.stepSelectSoundBack()
@@ -1027,6 +1049,7 @@ final class GameViewModel {
 			return
 		}
 		let clearedIds = bopAwayIsActive ? [] : selected.map(\.bubbleId)
+		wordSubmissionFeedback = nil
 		selected.removeAll()
 		for id in clearedIds { replaceBubbleIfBopAway(id: id) }
 		audio.resetSelectSound()
@@ -1052,8 +1075,7 @@ final class GameViewModel {
 			audio.playInvalidSound()
 			haptics.invalidWord()
 			resetChainStreak()
-			selected.removeAll()
-			audio.resetSelectSound()
+			wordSubmissionFeedback = .rejected(.disconnected)
 			announce(GameplayAnnouncements.disconnectedBoppleWord, includeInLowVerbosity: true)
 			return
 		}
@@ -1062,8 +1084,7 @@ final class GameViewModel {
 			audio.playInvalidSound()
 			haptics.invalidWord()
 			resetChainStreak()
-			selected.removeAll()
-			audio.resetSelectSound()
+			wordSubmissionFeedback = .rejected(.invalid)
 			announce(GameplayAnnouncements.invalidWord(word, language: dictionaryLanguage), includeInLowVerbosity: true)
 			return
 		}
@@ -1072,8 +1093,7 @@ final class GameViewModel {
 			audio.playInvalidSound()
 			haptics.invalidWord()
 			resetChainStreak()
-			selected.removeAll()
-			audio.resetSelectSound()
+			wordSubmissionFeedback = .rejected(.duplicate)
 			announce(GameplayAnnouncements.duplicateWord(word, language: dictionaryLanguage), includeInLowVerbosity: true)
 			return
 		}
@@ -1117,6 +1137,20 @@ final class GameViewModel {
 
 		let powerUpActivated = gameMode == .bopple ? false : updateChainStreak(chainBonus: chainBonus)
 		let dailyBopActivated = dailyBopCanActivate && activateDailyBopBoostIfNeeded()
+
+		let bonus: WordSubmissionFeedback.Bonus?
+		if dailyBopActivated {
+			bonus = .dailyBop
+		} else if bopHuntWasFound {
+			bonus = .bopQuest
+		} else if dailyBopBoostActive {
+			bonus = .dailyBopMultiplier
+		} else if powerUpActivated || multiplier > 1 {
+			bonus = .multiplier
+		} else {
+			bonus = chainBonus > 0 ? .chain : nil
+		}
+		wordSubmissionFeedback = .accepted(id: UUID(), word: word, points: points, bonus: bonus)
 
 		announce(GameplayAnnouncements.scoredWord(
 			word: word,

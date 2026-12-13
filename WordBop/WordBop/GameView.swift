@@ -699,13 +699,24 @@ private struct WordTrayBar: View {
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 2) {
-			Text("Word tray")
-				.font(.caption.weight(.bold))
-				.foregroundStyle(Color.wbMuted)
+			ScrollView(.horizontal, showsIndicators: false) {
+				trayHeading
+					.font(.caption.weight(.bold))
+					.fixedSize()
+			}
 
 			ScrollView(.horizontal, showsIndicators: false) {
 				HStack(spacing: 6) {
-					if vm.selected.isEmpty {
+					if case .accepted(_, _, let points, let bonus) = vm.wordSubmissionFeedback {
+						Label {
+							Text("+\(points) points", comment: "Points just earned in the word tray; supports plural rules")
+						} icon: {
+							Image(systemName: bonus == nil ? "checkmark.circle.fill" : "star.fill")
+						}
+						.font(.callout.weight(.bold))
+						.foregroundStyle(feedbackColor)
+						.fixedSize()
+					} else if vm.selected.isEmpty {
 						Text("Your word appears here as you bop letters.")
 							.font(.callout)
 							.foregroundStyle(Color.wbMuted)
@@ -726,10 +737,10 @@ private struct WordTrayBar: View {
 				}
 				.animation(reduceMotion ? nil : .spring(response: 0.2), value: vm.selected.map(\.bubbleId))
 				.padding(.horizontal, 1)
-				}
-				.frame(height: tileSize)
-				.environment(\.locale, vm.gameplayLocale)
 			}
+			.frame(height: tileSize)
+			.environment(\.locale, vm.gameplayLocale)
+		}
 		.padding(.horizontal, 12)
 		.padding(.top, 4)
 		.padding(.bottom, 5)
@@ -737,8 +748,67 @@ private struct WordTrayBar: View {
 		.overlay(alignment: .bottom) {
 			Divider().background(Color.white.opacity(0.06))
 		}
+		.overlay {
+			Rectangle()
+				.strokeBorder(vm.wordSubmissionFeedback == nil ? Color.clear : feedbackColor, lineWidth: 2)
+				.allowsHitTesting(false)
+				.accessibilityHidden(true)
+		}
 		.accessibilityElement(children: .ignore)
 		.accessibilityLabel(vm.wordTrayLabel)
+		.task(id: vm.wordSubmissionFeedback?.acceptedID) {
+			guard let id = vm.wordSubmissionFeedback?.acceptedID else { return }
+			do {
+				try await Task.sleep(for: .seconds(1.5))
+			} catch {
+				return
+			}
+			if vm.wordSubmissionFeedback?.acceptedID == id {
+				vm.wordSubmissionFeedback = nil
+			}
+		}
+	}
+
+	@ViewBuilder
+	private var trayHeading: some View {
+		switch vm.wordSubmissionFeedback {
+		case .rejected(let reason):
+			Label {
+				switch reason {
+				case .disconnected: Text("Use touching letters")
+				case .invalid: Text("Word not found")
+				case .duplicate: Text("Already played")
+				}
+			} icon: {
+				Image(systemName: "xmark.circle.fill")
+			}
+			.foregroundStyle(feedbackColor)
+		case .accepted(_, let word, _, let bonus):
+			HStack(spacing: 6) {
+				if let bonus {
+					switch bonus {
+					case .chain: Text("Chain bonus")
+					case .multiplier: Text("3× chain bonus")
+					case .dailyBopMultiplier: Text("Daily Bop 3×")
+					case .dailyBop: Text("Daily Bop found!")
+					case .bopQuest: Text("BopQuest word found!")
+					}
+				}
+				Text(verbatim: word.uppercased())
+			}
+			.foregroundStyle(feedbackColor)
+		case nil:
+			Text("Word tray")
+				.foregroundStyle(Color.wbMuted)
+		}
+	}
+
+	private var feedbackColor: Color {
+		switch vm.wordSubmissionFeedback {
+		case .rejected: .wbAccent2
+		case .accepted(_, _, _, let bonus): bonus == nil ? .wbAccent5 : .wbAccent1
+		case nil: .clear
+		}
 	}
 
 	private var letterWeight: Font.Weight {
