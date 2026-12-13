@@ -129,21 +129,7 @@ struct StartView: View {
 			sheetTrigger = .dailyBop
 			showingDailyBop = true
 		} label: {
-			Text("Daily Bop")
-				.font(.headline.weight(.black))
-				.foregroundStyle(Color.black)
-				.multilineTextAlignment(.center)
-				.lineLimit(2)
-				.frame(maxWidth: .infinity)
-				.frame(minHeight: dynamicTypeSize.isAccessibilitySize ? 82 : 66)
-				.background(
-					LinearGradient(
-						colors: [.wbAccent5, .wbAccent4],
-						startPoint: .topLeading,
-						endPoint: .bottomTrailing
-					)
-				)
-				.contentShape(Rectangle())
+			challengeButtonLabel("Daily Bop", accent: .wbAccent5)
 		}
 		.buttonStyle(.plain)
 		.accessibilityFocused($focusedHomeTrigger, equals: .dailyBop)
@@ -154,24 +140,37 @@ struct StartView: View {
 			sheetTrigger = .bopHunt
 			showingBopHunt = true
 		} label: {
-			Text("BopQuest")
-				.font(.headline.weight(.black))
-				.foregroundStyle(Color.black)
-				.multilineTextAlignment(.center)
-				.lineLimit(2)
-				.frame(maxWidth: .infinity)
-				.frame(minHeight: dynamicTypeSize.isAccessibilitySize ? 82 : 66)
-				.background(
-					LinearGradient(
-						colors: [.wbAccent1, .wbAccent3],
-						startPoint: .topLeading,
-						endPoint: .bottomTrailing
-					)
-				)
-				.contentShape(Rectangle())
+			challengeButtonLabel("BopQuest", accent: .wbAccent3)
 		}
 		.buttonStyle(.plain)
 		.accessibilityFocused($focusedHomeTrigger, equals: .bopHunt)
+	}
+
+	private func challengeButtonLabel(_ title: LocalizedStringKey, accent: Color) -> some View {
+		Text(title)
+			.font(.headline.weight(.bold))
+			.foregroundStyle(Color.wbText)
+			.multilineTextAlignment(.center)
+			.fixedSize(horizontal: false, vertical: true)
+			.padding(.horizontal, 16)
+			.frame(maxWidth: .infinity)
+			.frame(minHeight: dynamicTypeSize.isAccessibilitySize ? 82 : 66)
+			.background(Color.wbSurface)
+			.overlay(alignment: .leading) {
+				Rectangle()
+					.fill(accent)
+					.frame(width: 4)
+					.allowsHitTesting(false)
+					.accessibilityHidden(true)
+			}
+			.overlay(alignment: .bottom) {
+				Rectangle()
+					.fill(Color.wbPanel)
+					.frame(height: 1)
+					.allowsHitTesting(false)
+					.accessibilityHidden(true)
+			}
+			.contentShape(Rectangle())
 	}
 
 	private var startGameButton: some View {
@@ -179,8 +178,15 @@ struct StartView: View {
 			vm.startGame()
 		} label: {
 			ZStack {
-				LinearGradient(colors: [.wbAccent1, .wbAccent2],
-							   startPoint: .topLeading, endPoint: .bottomTrailing)
+				LinearGradient(
+					stops: [
+						.init(color: Color(red: 0.46, green: 0.77, blue: 1.0), location: 0),
+						.init(color: .wbAccent4, location: 0.44),
+						.init(color: Color(red: 0.14, green: 0.48, blue: 0.76), location: 1)
+					],
+					startPoint: .topLeading,
+					endPoint: .bottomTrailing
+				)
 				Text("Start Game")
 					.font(.title.weight(.black))
 					.foregroundStyle(Color.black)
