@@ -54,6 +54,7 @@ struct SettingsHelpView: View {
 		.scrollContentBackground(.hidden)
 		.background(Color.wbBackground)
 		.ignoresSafeArea(edges: .horizontal)
+		.wordBopperSheetSurface()
 		.navigationTitle("Help")
 		.navigationBarTitleDisplayMode(.inline)
 	}

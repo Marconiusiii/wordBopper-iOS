@@ -310,7 +310,9 @@ private struct DailyBopSheet: View {
 						dismiss()
 					}
 				}
+				.wordBopperToolbarItem()
 			}
+			.wordBopperSheetSurface()
 		}
 		.preferredColorScheme(.dark)
 		.onAppear {
@@ -472,7 +474,9 @@ struct BopHuntSheet: View {
 						dismiss()
 					}
 				}
+				.wordBopperToolbarItem()
 			}
+			.wordBopperSheetSurface()
 		}
 		.preferredColorScheme(.dark)
 		.onAppear { vm.refreshActiveBopHunt() }
@@ -662,11 +666,11 @@ private struct InstructionsSheet: View {
 				.background(Color.wbBackground)
 				.toolbar {
 					ToolbarItem(placement: .topBarTrailing) {
-					Button("Close") {
-						dismiss()
+						Button("Close") { dismiss() }
 					}
+					.wordBopperToolbarItem()
 				}
-			}
+				.wordBopperSheetSurface()
 			}
 			.preferredColorScheme(.dark)
 		}
@@ -706,7 +710,9 @@ struct AboutWordBopperSheet: View {
 	@Environment(\.dismiss) private var dismiss
 	@Environment(\.openURL) private var openURL
 
-	@AccessibilityFocusState private var isFeedbackButtonFocused: Bool
+	private enum ReturnTarget { case feedback, missingWord, acknowledgments }
+	@AccessibilityFocusState(for: .voiceOver) private var focusedTrigger: ReturnTarget?
+	@State private var mailTrigger: ReturnTarget?
 	@State private var isShowingMailComposer = false
 	@State private var activeMailDraft = WordBopMailDraft.feedback
 	@State private var showingAcknowledgments = false
@@ -747,7 +753,7 @@ struct AboutWordBopperSheet: View {
 
 							VStack(spacing: 0) {
 								Button {
-									sendMail(.feedback)
+									sendMail(.feedback, from: .feedback)
 								} label: {
 									Text("Send Game Feedback")
 										.frame(maxWidth: .infinity)
@@ -755,10 +761,10 @@ struct AboutWordBopperSheet: View {
 										.contentShape(Rectangle())
 								}
 								.accessibilityHint("Opens Mail so you can send feedback about the game.")
-								.accessibilityFocused($isFeedbackButtonFocused)
+								.accessibilityFocused($focusedTrigger, equals: .feedback)
 
 								Button {
-									sendMail(.missingWord(language: vm.dictionaryLanguage, mode: vm.gameMode))
+									sendMail(.missingWord(language: vm.dictionaryLanguage, mode: vm.gameMode), from: .missingWord)
 								} label: {
 									Text("Report Missing Word")
 										.frame(maxWidth: .infinity)
@@ -766,6 +772,7 @@ struct AboutWordBopperSheet: View {
 										.contentShape(Rectangle())
 								}
 								.accessibilityHint("Opens Mail with the current language and game mode included.")
+								.accessibilityFocused($focusedTrigger, equals: .missingWord)
 							}
 							.buttonStyle(.borderedProminent)
 							.tint(Color.wbAccent5)
@@ -792,6 +799,7 @@ struct AboutWordBopperSheet: View {
 								}
 								.buttonStyle(.plain)
 								.accessibilityHint("Opens word list credits and license acknowledgments.")
+								.accessibilityFocused($focusedTrigger, equals: .acknowledgments)
 
 								Text("© 2026 Chancey Fleet and Marco Salsiccia, \(versionText)")
 									.frame(maxWidth: .infinity, minHeight: 44)
@@ -811,13 +819,13 @@ struct AboutWordBopperSheet: View {
 				.background(Color.wbBackground)
 				.toolbar {
 					ToolbarItem(placement: .topBarTrailing) {
-					Button("Close") {
-						dismiss()
+						Button("Close") { dismiss() }
 					}
+					.wordBopperToolbarItem()
 				}
-			}
+				.wordBopperSheetSurface()
 		}
-		.sheet(isPresented: $isShowingMailComposer, onDismiss: refocusFeedbackButton) {
+		.sheet(isPresented: $isShowingMailComposer, onDismiss: restoreMailFocus) {
 			MailComposerView(
 				recipient: "marco@marconius.com",
 				subject: activeMailDraft.subject,
@@ -825,7 +833,7 @@ struct AboutWordBopperSheet: View {
 				onFinish: { _ in }
 			)
 		}
-		.sheet(isPresented: $showingAcknowledgments) {
+		.sheet(isPresented: $showingAcknowledgments, onDismiss: { focusedTrigger = .acknowledgments }) {
 			AcknowledgmentsSheet()
 				.presentationDragIndicator(.hidden)
 		}
@@ -862,9 +870,10 @@ struct AboutWordBopperSheet: View {
 		.accessibilityHint("Opens in the App Store")
 	}
 
-	private func sendMail(_ draft: WordBopMailDraft) {
+	private func sendMail(_ draft: WordBopMailDraft, from trigger: ReturnTarget) {
 		activeMailDraft = draft
 		if MFMailComposeViewController.canSendMail() {
+			mailTrigger = trigger
 			isShowingMailComposer = true
 		} else {
 			openMailFallback(for: draft)
@@ -875,13 +884,11 @@ struct AboutWordBopperSheet: View {
 		if let mailURL = draft.mailURL(recipient: "marco@marconius.com") {
 			openURL(mailURL)
 		}
-		refocusFeedbackButton()
 	}
 
-	private func refocusFeedbackButton() {
-		DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-			isFeedbackButtonFocused = true
-		}
+	private func restoreMailFocus() {
+		focusedTrigger = mailTrigger
+		mailTrigger = nil
 	}
 
 	private var versionText: String {
@@ -938,7 +945,9 @@ private struct AcknowledgmentsSheet: View {
 						dismiss()
 					}
 				}
+				.wordBopperToolbarItem()
 			}
+			.wordBopperSheetSurface()
 		}
 		.preferredColorScheme(.dark)
 	}

@@ -4,22 +4,21 @@ import StoreKit
 struct SettingsView: View {
 	@Environment(GameViewModel.self) private var vm
 	@Environment(\.dismiss) private var dismiss
-	@AccessibilityFocusState private var isDictionaryLanguageFocused: Bool
-	@AccessibilityFocusState private var isLetterPositionFocused: Bool
-	@AccessibilityFocusState private var isBubbleColorThemeFocused: Bool
+	private enum Destination: Hashable { case help, dailyBopLanguages, about }
+	@AccessibilityFocusState(for: .voiceOver) private var focusedSetting: Destination?
+	@State private var settingsPath: [Destination] = []
 	@State private var showingAbout = false
 
 	var body: some View {
 		@Bindable var settings = vm
-		NavigationStack {
+		NavigationStack(path: $settingsPath) {
 			ScrollView {
 				VStack(alignment: .leading, spacing: 0) {
-					NavigationLink {
-						SettingsHelpView()
-					} label: {
+					NavigationLink(value: Destination.help) {
 						Text("Help")
 							.frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
 					}
+					.accessibilityFocused($focusedSetting, equals: .help)
 
 					Text("Game")
 						.font(.headline)
@@ -67,24 +66,12 @@ struct SettingsView: View {
 							.accessibilityLabel("Grid Size")
 						}
 
-						LabeledContent("Bubble Language") {
-							Picker(
-								"",
-								selection: Binding(
-									get: { vm.dictionaryLanguage },
-									set: { language in
-										vm.dictionaryLanguage = language
-										refocusDictionaryLanguagePicker()
-									}
-								)
-							) {
-								ForEach(DictionaryLanguage.allCases) { language in
-									Text(language.label).tag(language)
-								}
-							}
-							.pickerStyle(.menu)
-							.accessibilityFocused($isDictionaryLanguageFocused)
-						}
+						WordBopperMenuPicker(
+							title: "Bubble Language",
+							selection: $settings.dictionaryLanguage,
+							options: DictionaryLanguage.allCases,
+							optionLabel: \.label
+						)
 
 						Toggle("BopAway", isOn: $settings.bopAway)
 					}
@@ -95,24 +82,12 @@ struct SettingsView: View {
 						.accessibilityAddTraits(.isHeader)
 						.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
 					Group {
-						LabeledContent("Letter Positions") {
-							Picker(
-								"",
-								selection: Binding(
-									get: { vm.letterPositionMode },
-									set: { mode in
-										vm.letterPositionMode = mode
-										refocusLetterPositionPicker()
-									}
-								)
-							) {
-								ForEach(LetterPositionMode.allCases) { mode in
-									Text(mode.label).tag(mode)
-								}
-							}
-							.pickerStyle(.menu)
-							.accessibilityFocused($isLetterPositionFocused)
-						}
+						WordBopperMenuPicker(
+							title: "Letter Positions",
+							selection: $settings.letterPositionMode,
+							options: LetterPositionMode.allCases,
+							optionLabel: \.label
+						)
 
 						Toggle("Speak Letter Phonetics", isOn: $settings.speakLetterPhonetics)
 
@@ -168,24 +143,12 @@ struct SettingsView: View {
 						.accessibilityElement(children: .contain)
 						.accessibilityLabel("Bubble Text Color")
 
-						LabeledContent("Bubble Color Theme") {
-							Picker(
-								"",
-								selection: Binding(
-									get: { vm.bubbleColorTheme },
-									set: { theme in
-										vm.bubbleColorTheme = theme
-										refocusBubbleColorThemePicker()
-									}
-								)
-							) {
-								ForEach(BubbleColorTheme.options(for: vm.bubbleTextColorOption)) { theme in
-									Text(theme.label).tag(theme)
-								}
-							}
-							.pickerStyle(.menu)
-							.accessibilityFocused($isBubbleColorThemeFocused)
-						}
+						WordBopperMenuPicker(
+							title: "Bubble Color Theme",
+							selection: $settings.bubbleColorTheme,
+							options: BubbleColorTheme.options(for: vm.bubbleTextColorOption),
+							optionLabel: \.label
+						)
 
 						BubbleThemePreview(
 							textColorOption: vm.bubbleTextColorOption,
@@ -237,14 +200,13 @@ struct SettingsView: View {
 						.font(.headline)
 						.accessibilityAddTraits(.isHeader)
 						.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-					NavigationLink {
-						DailyBopLanguagesView()
-					} label: {
+					NavigationLink(value: Destination.dailyBopLanguages) {
 						Text("Daily Bop Languages")
 							.frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
 					}
 					.accessibilityHint("Double-tap to choose your Daily Bop Languages")
 					.accessibilityValue(selectedDailyBopLanguages)
+					.accessibilityFocused($focusedSetting, equals: .dailyBopLanguages)
 
 					Text("Controls")
 						.font(.headline)
@@ -265,6 +227,7 @@ struct SettingsView: View {
 						Text("About WordBopper")
 							.frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
 					}
+					.accessibilityFocused($focusedSetting, equals: .about)
 				}
 				.padding(.horizontal, 16)
 				.frame(maxWidth: .infinity, alignment: .leading)
@@ -277,11 +240,25 @@ struct SettingsView: View {
 				ToolbarItem(placement: .topBarLeading) {
 					Button("Close") { dismiss() }
 				}
+				.wordBopperToolbarItem()
+			}
+			.wordBopperSheetSurface()
+			.navigationDestination(for: Destination.self) { destination in
+				switch destination {
+				case .help: SettingsHelpView()
+				case .dailyBopLanguages: DailyBopLanguagesView()
+				case .about: EmptyView()
+				}
 			}
 			.navigationTitle("Settings")
 			.navigationBarTitleDisplayMode(.inline)
 		}
-		.sheet(isPresented: $showingAbout) {
+		.onChange(of: settingsPath) { previous, current in
+			if current.isEmpty, let destination = previous.last {
+				focusedSetting = destination
+			}
+		}
+		.sheet(isPresented: $showingAbout, onDismiss: { focusedSetting = .about }) {
 			AboutWordBopperSheet()
 				.environment(vm)
 				.presentationDragIndicator(.hidden)
@@ -297,24 +274,56 @@ struct SettingsView: View {
 			.joined(separator: ", ")
 	}
 
-	private func refocusDictionaryLanguagePicker() {
-		isDictionaryLanguageFocused = false
-		DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-			isDictionaryLanguageFocused = true
-		}
-	}
+}
 
-	private func refocusLetterPositionPicker() {
-		isLetterPositionFocused = false
-		DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-			isLetterPositionFocused = true
-		}
-	}
+private struct WordBopperMenuPicker<Selection: Hashable>: View {
+	let title: LocalizedStringKey
+	@Binding var selection: Selection
+	let options: [Selection]
+	let optionLabel: (Selection) -> String
 
-	private func refocusBubbleColorThemePicker() {
-		isBubbleColorThemeFocused = false
-		DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-			isBubbleColorThemeFocused = true
+	var body: some View {
+		Picker(selection: $selection) {
+			ForEach(options, id: \.self) { option in
+				Text(verbatim: optionLabel(option)).tag(option)
+			}
+		} label: {
+			Text(title)
+				.foregroundStyle(Color.wbText)
+				.fixedSize(horizontal: false, vertical: true)
+		}
+		.pickerStyle(.menu)
+		.labeledContentStyle(WordBopperPickerRowLayout(value: optionLabel(selection)))
+		.tint(Color.wbAccent5)
+		.multilineTextAlignment(.leading)
+		.lineLimit(nil)
+		.fixedSize(horizontal: false, vertical: true)
+		.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+	}
+}
+
+private struct WordBopperPickerRowLayout: LabeledContentStyle {
+	let value: String
+	@ScaledMetric private var indicatorWidth: CGFloat = 28
+
+	func makeBody(configuration: Configuration) -> some View {
+		ViewThatFits(in: .horizontal) {
+			HStack {
+				configuration.label.fixedSize()
+				Spacer(minLength: 0)
+				configuration.content.fixedSize()
+			}
+			VStack(alignment: .leading, spacing: 0) {
+				configuration.label
+				ZStack(alignment: .leading) {
+					Text(verbatim: value)
+						.padding(.trailing, indicatorWidth)
+						.fixedSize(horizontal: false, vertical: true)
+						.hidden()
+					configuration.content
+						.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+				}
+			}
 		}
 	}
 }
@@ -400,6 +409,7 @@ private struct DailyBopLanguagesView: View {
 		.ignoresSafeArea(edges: .horizontal)
 		.foregroundStyle(Color.wbText)
 		.tint(Color.wbAccent5)
+		.wordBopperSheetSurface()
 		.navigationTitle("Daily Bop Languages")
 		.navigationBarTitleDisplayMode(.inline)
 	}
@@ -427,14 +437,14 @@ private struct WordBopperSupportSection: View {
 				let product = store.products[option.id]
 				Button {
 					Task {
+						confirmationProductID = option.id
 						switch await store.purchase(option) {
 						case .success:
-							confirmationProductID = option.id
 							confirmation = true
 						case .pending: notice = String(localized: "Your purchase is waiting for approval.")
 						case .failed: notice = String(localized: "The purchase could not be completed. Please try again.")
 						case .unverified: notice = String(localized: "The App Store could not verify this purchase.")
-						case .cancelled: returnFocusID = option.id
+						case .cancelled: restorePurchaseFocus()
 						}
 					}
 				} label: {
@@ -459,10 +469,7 @@ private struct WordBopperSupportSection: View {
 			focusedProductID = returnFocusID
 			self.returnFocusID = nil
 		}
-		.sheet(isPresented: $confirmation, onDismiss: {
-			returnFocusID = confirmationProductID
-			confirmationProductID = nil
-		}) {
+		.sheet(isPresented: $confirmation, onDismiss: restorePurchaseFocus) {
 			ScrollView {
 				VStack(alignment: .leading, spacing: 16) {
 					Text("Bop Received")
@@ -484,9 +491,14 @@ private struct WordBopperSupportSection: View {
 		.alert("Support WordBopper", isPresented: Binding(
 			get: { notice != nil }, set: { if !$0 { notice = nil } }
 		)) {
-			Button("Done") { }
+			Button("Done", action: restorePurchaseFocus)
 		} message: {
 			Text(notice ?? "")
 		}
+	}
+
+	private func restorePurchaseFocus() {
+		returnFocusID = confirmationProductID
+		confirmationProductID = nil
 	}
 }

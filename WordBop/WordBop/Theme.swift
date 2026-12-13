@@ -1,5 +1,24 @@
 import SwiftUI
 
+extension View {
+	func wordBopperSheetSurface() -> some View {
+		toolbarBackground(Color.wbSurface, for: .navigationBar)
+			.toolbarBackground(.visible, for: .navigationBar)
+			.presentationBackground(Color.wbBackground)
+	}
+}
+
+extension ToolbarContent {
+	@ToolbarContentBuilder
+	func wordBopperToolbarItem() -> some ToolbarContent {
+		if #available(iOS 26, *) {
+			sharedBackgroundVisibility(.hidden)
+		} else {
+			self
+		}
+	}
+}
+
 extension Color {
 	static let wbBackground  = Color(red: 0.059, green: 0.055, blue: 0.090)
 	static let wbSurface     = Color(red: 0.102, green: 0.094, blue: 0.149)

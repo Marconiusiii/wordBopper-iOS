@@ -6,7 +6,7 @@ struct ResultsView: View {
 	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
 	@State private var lookupRequest: DictionaryLookupRequest?
 	@State private var unavailableLookup: DictionaryLookupRequest?
-	@AccessibilityFocusState private var isDailyBopWordFocused: Bool
+	@AccessibilityFocusState(for: .voiceOver) private var isDailyBopWordFocused: Bool
 
 	var body: some View {
 		GeometryReader { geo in
@@ -157,10 +157,7 @@ struct ResultsView: View {
 	}
 
 	private func refocusDailyBopWord() {
-		isDailyBopWordFocused = false
-		DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-			isDailyBopWordFocused = true
-		}
+		isDailyBopWordFocused = true
 	}
 }
 
@@ -274,7 +271,9 @@ private struct DictionaryLookupUnavailableView: View {
 						dismiss()
 					}
 				}
+				.wordBopperToolbarItem()
 			}
+			.wordBopperSheetSurface()
 		}
 		.preferredColorScheme(.dark)
 	}
