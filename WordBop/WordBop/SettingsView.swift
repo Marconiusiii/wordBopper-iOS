@@ -4,6 +4,7 @@ import StoreKit
 struct SettingsView: View {
 	@Environment(GameViewModel.self) private var vm
 	@Environment(\.dismiss) private var dismiss
+	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
 	private enum Destination: Hashable { case dailyBopLanguages }
 	private enum FocusTarget { case help, dailyBopLanguages, about }
 	@AccessibilityFocusState(for: .voiceOver) private var focusedSetting: FocusTarget?
@@ -20,48 +21,75 @@ struct SettingsView: View {
 					.wordBopperSettingsRows()
 
 				Section {
-					VStack(alignment: .leading, spacing: 8) {
-						Text("Game Mode")
-							.fixedSize(horizontal: false, vertical: true)
-							.accessibilityHidden(true)
-						Picker("", selection: $settings.gameMode) {
-							ForEach(GameMode.allCases) { mode in
-								Text(mode.label).tag(mode)
-							}
-						}
-						.pickerStyle(.segmented)
-					}
-					.accessibilityElement(children: .contain)
-					.accessibilityLabel("Game Mode")
-
-					if vm.gameMode == .bopple {
-						VStack(alignment: .leading, spacing: 0) {
-							Text("Bopple Timer")
+					if dynamicTypeSize.isAccessibilitySize {
+						WordBopperMenuPicker(
+							title: "Game Mode",
+							selection: $settings.gameMode,
+							options: GameMode.allCases,
+							optionLabel: \.label
+						)
+					} else {
+						VStack(alignment: .leading, spacing: 8) {
+							Text("Game Mode")
 								.fixedSize(horizontal: false, vertical: true)
 								.accessibilityHidden(true)
-							Picker("Bopple Timer", selection: $settings.boppleTimerOption) {
-								ForEach(BoppleTimerOption.allCases) { option in
+							Picker("", selection: $settings.gameMode) {
+								ForEach(GameMode.allCases) { mode in
+									Text(mode.label).tag(mode)
+								}
+							}
+							.pickerStyle(.segmented)
+						}
+						.accessibilityElement(children: .contain)
+						.accessibilityLabel("Game Mode")
+					}
+
+					if vm.gameMode == .bopple {
+						if dynamicTypeSize.isAccessibilitySize {
+							WordBopperMenuPicker(
+								title: "Bopple Timer",
+								selection: $settings.boppleTimerOption,
+								options: BoppleTimerOption.allCases,
+								optionLabel: \.label
+							)
+						} else {
+							VStack(alignment: .leading, spacing: 0) {
+								Text("Bopple Timer")
+									.fixedSize(horizontal: false, vertical: true)
+									.accessibilityHidden(true)
+								Picker("Bopple Timer", selection: $settings.boppleTimerOption) {
+									ForEach(BoppleTimerOption.allCases) { option in
+										Text(option.label).tag(option)
+									}
+								}
+								.pickerStyle(.wheel)
+								.accessibilityElement(children: .contain)
+								.accessibilityLabel("Bopple Timer")
+							}
+						}
+					}
+
+					if dynamicTypeSize.isAccessibilitySize {
+						WordBopperMenuPicker(
+							title: "Grid Size",
+							selection: $settings.gridSizeOption,
+							options: GridSizeOption.allCases,
+							optionLabel: \.label
+						)
+					} else {
+						VStack(alignment: .leading, spacing: 0) {
+							Text("Grid Size")
+								.fixedSize(horizontal: false, vertical: true)
+								.accessibilityHidden(true)
+							Picker("Grid Size", selection: $settings.gridSizeOption) {
+								ForEach(GridSizeOption.allCases) { option in
 									Text(option.label).tag(option)
 								}
 							}
 							.pickerStyle(.wheel)
 							.accessibilityElement(children: .contain)
-							.accessibilityLabel("Bopple Timer")
+							.accessibilityLabel("Grid Size")
 						}
-					}
-
-					VStack(alignment: .leading, spacing: 0) {
-						Text("Grid Size")
-							.fixedSize(horizontal: false, vertical: true)
-							.accessibilityHidden(true)
-						Picker("Grid Size", selection: $settings.gridSizeOption) {
-							ForEach(GridSizeOption.allCases) { option in
-								Text(option.label).tag(option)
-							}
-						}
-						.pickerStyle(.wheel)
-						.accessibilityElement(children: .contain)
-						.accessibilityLabel("Grid Size")
 					}
 
 					WordBopperMenuPicker(
@@ -87,18 +115,27 @@ struct SettingsView: View {
 
 					Toggle("Speak Letter Phonetics", isOn: $settings.speakLetterPhonetics)
 
-					VStack(alignment: .leading, spacing: 0) {
-						Text("Game Announcements")
-							.fixedSize(horizontal: false, vertical: true)
-							.accessibilityHidden(true)
-						Picker("Game Announcements", selection: $settings.gameAnnouncementVerbosity) {
-							ForEach(GameAnnouncementVerbosity.allCases) { option in
-								Text(option.label).tag(option)
+					if dynamicTypeSize.isAccessibilitySize {
+						WordBopperMenuPicker(
+							title: "Game Announcements",
+							selection: $settings.gameAnnouncementVerbosity,
+							options: GameAnnouncementVerbosity.allCases,
+							optionLabel: \.label
+						)
+					} else {
+						VStack(alignment: .leading, spacing: 0) {
+							Text("Game Announcements")
+								.fixedSize(horizontal: false, vertical: true)
+								.accessibilityHidden(true)
+							Picker("Game Announcements", selection: $settings.gameAnnouncementVerbosity) {
+								ForEach(GameAnnouncementVerbosity.allCases) { option in
+									Text(option.label).tag(option)
+								}
 							}
+							.pickerStyle(.wheel)
+							.accessibilityElement(children: .contain)
+							.accessibilityLabel("Game Announcements")
 						}
-						.pickerStyle(.wheel)
-						.accessibilityElement(children: .contain)
-						.accessibilityLabel("Game Announcements")
 					}
 				} header: {
 					settingsHeading("Speech and announcements")
@@ -106,38 +143,56 @@ struct SettingsView: View {
 				.wordBopperSettingsRows()
 
 				Section {
-					VStack(alignment: .leading, spacing: 8) {
-						Text("Bubble Letter Style")
-							.fixedSize(horizontal: false, vertical: true)
-							.accessibilityHidden(true)
-						Picker("", selection: $settings.bubbleLetterStyle) {
-							ForEach(BubbleLetterStyle.allCases) { option in
-								Text(option.label)
-									.font(
-										.system(.body, design: option.fontDesign).weight(
-											.bold)
-									)
-									.tag(option)
+					if dynamicTypeSize.isAccessibilitySize {
+						WordBopperMenuPicker(
+							title: "Bubble Letter Style",
+							selection: $settings.bubbleLetterStyle,
+							options: BubbleLetterStyle.allCases,
+							optionLabel: \.label
+						)
+					} else {
+						VStack(alignment: .leading, spacing: 8) {
+							Text("Bubble Letter Style")
+								.fixedSize(horizontal: false, vertical: true)
+								.accessibilityHidden(true)
+							Picker("", selection: $settings.bubbleLetterStyle) {
+								ForEach(BubbleLetterStyle.allCases) { option in
+									Text(option.label)
+										.font(
+											.system(.body, design: option.fontDesign).weight(
+												.bold)
+										)
+										.tag(option)
+								}
 							}
+							.pickerStyle(.segmented)
 						}
-						.pickerStyle(.segmented)
+						.accessibilityElement(children: .contain)
+						.accessibilityLabel("Bubble Letter Style")
 					}
-					.accessibilityElement(children: .contain)
-					.accessibilityLabel("Bubble Letter Style")
 
-					VStack(alignment: .leading, spacing: 8) {
-						Text("Bubble Text Color")
-							.fixedSize(horizontal: false, vertical: true)
-							.accessibilityHidden(true)
-						Picker("", selection: $settings.bubbleTextColorOption) {
-							ForEach(BubbleTextColorOption.allCases) { option in
-								Text(option.label).tag(option)
+					if dynamicTypeSize.isAccessibilitySize {
+						WordBopperMenuPicker(
+							title: "Bubble Text Color",
+							selection: $settings.bubbleTextColorOption,
+							options: BubbleTextColorOption.allCases,
+							optionLabel: \.label
+						)
+					} else {
+						VStack(alignment: .leading, spacing: 8) {
+							Text("Bubble Text Color")
+								.fixedSize(horizontal: false, vertical: true)
+								.accessibilityHidden(true)
+							Picker("", selection: $settings.bubbleTextColorOption) {
+								ForEach(BubbleTextColorOption.allCases) { option in
+									Text(option.label).tag(option)
+								}
 							}
+							.pickerStyle(.segmented)
 						}
-						.pickerStyle(.segmented)
+						.accessibilityElement(children: .contain)
+						.accessibilityLabel("Bubble Text Color")
 					}
-					.accessibilityElement(children: .contain)
-					.accessibilityLabel("Bubble Text Color")
 
 					WordBopperMenuPicker(
 						title: "Bubble Color Theme",
