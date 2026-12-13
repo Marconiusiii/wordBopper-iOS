@@ -751,6 +751,9 @@
         }
       }
     },
+    "+%lld points" : {
+      "comment" : "Points just earned in the word tray; supports plural rules"
+    },
     "3 Minutes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -873,6 +876,9 @@
           }
         }
       }
+    },
+    "3× chain bonus" : {
+
     },
     "4 Minutes" : {
       "extractionState" : "manual",
@@ -1207,6 +1213,9 @@
           }
         }
       }
+    },
+    "Already played" : {
+
     },
     "App Version: %@ (%@)\nOS: %@\n\nPlease describe your feedback below:\n" : {
       "comment" : "Prefilled email body for general feedback including app and device details",
@@ -2289,6 +2298,9 @@
     "Candy" : {
 
     },
+    "Chain bonus" : {
+
+    },
     "Chained words" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3175,6 +3187,12 @@
 
     },
     "Daily Bop 3 times boost active, %lld seconds left" : {
+
+    },
+    "Daily Bop 3×" : {
+
+    },
+    "Daily Bop found!" : {
 
     },
     "Daily Bop found! 3 times boost active!" : {
@@ -6885,6 +6903,9 @@
         }
       }
     },
+    "Use touching letters" : {
+
+    },
     "Version %@ (%@)" : {
       "comment" : "App version string",
       "extractionState" : "manual",
@@ -7016,6 +7037,9 @@
       }
     },
     "Word List" : {
+
+    },
+    "Word not found" : {
 
     },
     "Word tray" : {

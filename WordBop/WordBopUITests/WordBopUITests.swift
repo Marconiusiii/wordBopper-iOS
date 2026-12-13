@@ -26,10 +26,17 @@ final class WordBopUITests: XCTestCase {
     @MainActor
     func testAppStoreScreenshots() throws {
         let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments += [
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-wordBopDictionaryLanguage", "english", "-wordBopGridSize", "5",
+            "-wordBopLetterPositionMode", "off", "-wordBopSpeakLetterPhonetics", "NO",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"
+        ]
+        XCUIDevice.shared.orientation = .portrait
         app.launch()
 
         XCTAssertTrue(app.buttons["Start Game"].waitForExistence(timeout: 15))
+        capture("00-home")
 
         setGameMode("Timed", in: app)
         startGame(in: app, menuButton: "Pause Game")
@@ -57,29 +64,6 @@ final class WordBopUITests: XCTestCase {
         endGame(in: app, menuButton: "Game Options")
         returnHome(in: app)
 
-        openSettings(in: app)
-        let bubbleLanguage = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH 'Bubble Language,'")
-        ).firstMatch
-        scrollToHittable(bubbleLanguage, in: app)
-        bubbleLanguage.tap()
-        XCTAssertTrue(app.buttons["Brazilian Portuguese"].waitForExistence(timeout: 5))
-        capture("04-seven-languages")
-        app.buttons["English"].tap()
-
-        let letterPositions = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH 'Letter Positions,'")
-        ).firstMatch
-        scrollToHittable(letterPositions, in: app)
-        letterPositions.tap()
-        XCTAssertTrue(app.buttons["Column Number, Row Number"].waitForExistence(timeout: 5))
-        app.buttons["Column Number, Row Number"].tap()
-
-        let phonetics = app.switches["Speak Letter Phonetics"]
-        if phonetics.isHittable, phonetics.value as? String != "1" {
-            phonetics.tap()
-        }
-        capture("05-accessibility")
     }
 
 
@@ -92,7 +76,8 @@ final class WordBopUITests: XCTestCase {
             "-wordBopDictionaryLanguage", "english",
             "-wordBopLetterPositionMode", "columnNumberRowNumber",
             "-wordBopSpeakLetterPhonetics", "YES",
-            "-wordBopGameAnnouncementVerbosity", "normal"
+            "-wordBopGameAnnouncementVerbosity", "normal",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"
         ]
         XCUIDevice.shared.orientation = .portrait
         app.launch()
@@ -111,19 +96,25 @@ final class WordBopUITests: XCTestCase {
         app.buttons["English"].tap()
 
         let announcements = app.pickerWheels.matching(NSPredicate(format: "value == 'Normal'")).firstMatch
-        let speechHeading = app.staticTexts["Speech and announcements"]
+        let speechHeading = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == 'Speech and announcements'")
+        ).firstMatch
         let phonetics = app.switches["Speak Letter Phonetics"]
         let positions = app.buttons.matching(
             NSPredicate(format: "label CONTAINS 'Column Number, Row Number'")
         ).firstMatch
         // Scroll beside the controls so the wheel values stay unchanged.
-        let scrollView = app.scrollViews.containing(.staticText, identifier: "Speech and announcements").firstMatch
-        let headingTop = app.navigationBars["Settings"].frame.maxY + 40
+        scrollToHittable(speechHeading, in: app)
+        let navigationBar = app.navigationBars["Settings"].frame
+        let headingTop = navigationBar.maxY + 40
         for _ in 0..<4 {
             let distance = speechHeading.frame.minY - headingTop
             if distance < 20 { break }
-            let start = scrollView.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.85))
-            let drag = min(distance, scrollView.frame.height * 0.55)
+            // The iPad form sits in a centered sheet, not at the screen edge.
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+                .withOffset(CGVector(dx: navigationBar.minX - app.frame.minX + 10,
+                                     dy: navigationBar.maxY - app.frame.minY + 310))
+            let drag = min(distance, 270)
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -drag)), withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         XCTAssertTrue(speechHeading.isHittable)
@@ -252,9 +243,11 @@ final class WordBopUITests: XCTestCase {
 
     @MainActor
     private func scrollToHittable(_ element: XCUIElement, in app: XCUIApplication) {
-        XCTAssertTrue(element.waitForExistence(timeout: 5))
-        for _ in 0..<6 where !element.isHittable {
-            app.swipeUp()
+        for _ in 0..<8 {
+            if element.exists && element.isHittable { return }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.025, dy: 0.82))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.025, dy: 0.38))
+            start.press(forDuration: 0.05, thenDragTo: end)
         }
         waitUntilHittable(element)
     }
