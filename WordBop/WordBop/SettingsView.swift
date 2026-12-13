@@ -4,202 +4,197 @@ import StoreKit
 struct SettingsView: View {
 	@Environment(GameViewModel.self) private var vm
 	@Environment(\.dismiss) private var dismiss
-	private enum Destination: Hashable { case help, dailyBopLanguages, about }
-	@AccessibilityFocusState(for: .voiceOver) private var focusedSetting: Destination?
+	private enum Destination: Hashable { case dailyBopLanguages }
+	private enum FocusTarget { case help, dailyBopLanguages, about }
+	@AccessibilityFocusState(for: .voiceOver) private var focusedSetting: FocusTarget?
 	@State private var settingsPath: [Destination] = []
+	@State private var showingHelp = false
 	@State private var showingAbout = false
 
 	var body: some View {
 		@Bindable var settings = vm
 		NavigationStack(path: $settingsPath) {
-			ScrollView {
-				VStack(alignment: .leading, spacing: 0) {
-					NavigationLink(value: Destination.help) {
-						Text("Help")
-							.frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-					}
+			Form {
+				Button("Help") { showingHelp = true }
 					.accessibilityFocused($focusedSetting, equals: .help)
+					.wordBopperSettingsRows()
 
-					Text("Game")
-						.font(.headline)
-						.accessibilityAddTraits(.isHeader)
-						.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-					Group {
-						VStack(alignment: .leading, spacing: 8) {
-							Text("Game Mode")
-								.accessibilityHidden(true)
-							Picker("", selection: $settings.gameMode) {
-								ForEach(GameMode.allCases) { mode in
-									Text(mode.label).tag(mode)
-								}
-							}
-							.pickerStyle(.segmented)
-						}
-						.accessibilityElement(children: .contain)
-						.accessibilityLabel("Game Mode")
-
-						if vm.gameMode == .bopple {
-							VStack(alignment: .leading, spacing: 0) {
-								Text("Bopple Timer")
-									.accessibilityHidden(true)
-								Picker("Bopple Timer", selection: $settings.boppleTimerOption) {
-									ForEach(BoppleTimerOption.allCases) { option in
-										Text(option.label).tag(option)
-									}
-								}
-								.pickerStyle(.wheel)
-								.accessibilityElement(children: .contain)
-								.accessibilityLabel("Bopple Timer")
+				Section {
+					VStack(alignment: .leading, spacing: 8) {
+						Text("Game Mode")
+							.fixedSize(horizontal: false, vertical: true)
+							.accessibilityHidden(true)
+						Picker("", selection: $settings.gameMode) {
+							ForEach(GameMode.allCases) { mode in
+								Text(mode.label).tag(mode)
 							}
 						}
+						.pickerStyle(.segmented)
+					}
+					.accessibilityElement(children: .contain)
+					.accessibilityLabel("Game Mode")
 
+					if vm.gameMode == .bopple {
 						VStack(alignment: .leading, spacing: 0) {
-							Text("Grid Size")
+							Text("Bopple Timer")
+								.fixedSize(horizontal: false, vertical: true)
 								.accessibilityHidden(true)
-							Picker("Grid Size", selection: $settings.gridSizeOption) {
-								ForEach(GridSizeOption.allCases) { option in
+							Picker("Bopple Timer", selection: $settings.boppleTimerOption) {
+								ForEach(BoppleTimerOption.allCases) { option in
 									Text(option.label).tag(option)
 								}
 							}
 							.pickerStyle(.wheel)
 							.accessibilityElement(children: .contain)
-							.accessibilityLabel("Grid Size")
-						}
-
-						WordBopperMenuPicker(
-							title: "Bubble Language",
-							selection: $settings.dictionaryLanguage,
-							options: DictionaryLanguage.allCases,
-							optionLabel: \.label
-						)
-
-						Toggle("BopAway", isOn: $settings.bopAway)
-					}
-					.padding(.vertical, 8)
-
-					Text("Speech and announcements")
-						.font(.headline)
-						.accessibilityAddTraits(.isHeader)
-						.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-					Group {
-						WordBopperMenuPicker(
-							title: "Letter Positions",
-							selection: $settings.letterPositionMode,
-							options: LetterPositionMode.allCases,
-							optionLabel: \.label
-						)
-
-						Toggle("Speak Letter Phonetics", isOn: $settings.speakLetterPhonetics)
-
-						VStack(alignment: .leading, spacing: 0) {
-							Text("Game Announcements")
-								.accessibilityHidden(true)
-							Picker("Game Announcements", selection: $settings.gameAnnouncementVerbosity) {
-								ForEach(GameAnnouncementVerbosity.allCases) { option in
-									Text(option.label).tag(option)
-								}
-							}
-							.pickerStyle(.wheel)
-							.accessibilityElement(children: .contain)
-							.accessibilityLabel("Game Announcements")
+							.accessibilityLabel("Bopple Timer")
 						}
 					}
 
-					.padding(.vertical, 8)
-
-					Text("Appearance")
-						.font(.headline)
-						.accessibilityAddTraits(.isHeader)
-						.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-					Group {
-						VStack(alignment: .leading, spacing: 8) {
-							Text("Bubble Letter Style")
-								.accessibilityHidden(true)
-							Picker("", selection: $settings.bubbleLetterStyle) {
-								ForEach(BubbleLetterStyle.allCases) { option in
-									Text(option.label)
-										.font(
-											.system(.body, design: option.fontDesign).weight(
-												.bold)
-										)
-										.tag(option)
-								}
+					VStack(alignment: .leading, spacing: 0) {
+						Text("Grid Size")
+							.fixedSize(horizontal: false, vertical: true)
+							.accessibilityHidden(true)
+						Picker("Grid Size", selection: $settings.gridSizeOption) {
+							ForEach(GridSizeOption.allCases) { option in
+								Text(option.label).tag(option)
 							}
-							.pickerStyle(.segmented)
 						}
+						.pickerStyle(.wheel)
 						.accessibilityElement(children: .contain)
-						.accessibilityLabel("Bubble Letter Style")
-
-						VStack(alignment: .leading, spacing: 8) {
-							Text("Bubble Text Color")
-								.accessibilityHidden(true)
-							Picker("", selection: $settings.bubbleTextColorOption) {
-								ForEach(BubbleTextColorOption.allCases) { option in
-									Text(option.label).tag(option)
-								}
-							}
-							.pickerStyle(.segmented)
-						}
-						.accessibilityElement(children: .contain)
-						.accessibilityLabel("Bubble Text Color")
-
-						WordBopperMenuPicker(
-							title: "Bubble Color Theme",
-							selection: $settings.bubbleColorTheme,
-							options: BubbleColorTheme.options(for: vm.bubbleTextColorOption),
-							optionLabel: \.label
-						)
-
-						BubbleThemePreview(
-							textColorOption: vm.bubbleTextColorOption,
-							colorTheme: vm.bubbleColorTheme, letterStyle: vm.bubbleLetterStyle)
+						.accessibilityLabel("Grid Size")
 					}
-					.padding(.vertical, 8)
 
-					Text("Sound and feedback")
-						.font(.headline)
-						.accessibilityAddTraits(.isHeader)
-						.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-					Group {
-						if GameViewModel.hasAudioDiagnostic {
-							Toggle("Enable game audio", isOn: $settings.gameAudioEnabled)
+					WordBopperMenuPicker(
+						title: "Bubble Language",
+						selection: $settings.dictionaryLanguage,
+						options: DictionaryLanguage.allCases,
+						optionLabel: \.label
+					)
+
+					Toggle("BopAway", isOn: $settings.bopAway)
+				} header: {
+					settingsHeading("Game")
+				}
+				.wordBopperSettingsRows()
+
+				Section {
+					WordBopperMenuPicker(
+						title: "Letter Positions",
+						selection: $settings.letterPositionMode,
+						options: LetterPositionMode.allCases,
+						optionLabel: \.label
+					)
+
+					Toggle("Speak Letter Phonetics", isOn: $settings.speakLetterPhonetics)
+
+					VStack(alignment: .leading, spacing: 0) {
+						Text("Game Announcements")
+							.fixedSize(horizontal: false, vertical: true)
+							.accessibilityHidden(true)
+						Picker("Game Announcements", selection: $settings.gameAnnouncementVerbosity) {
+							ForEach(GameAnnouncementVerbosity.allCases) { option in
+								Text(option.label).tag(option)
+							}
 						}
-						VStack(alignment: .leading, spacing: 8) {
+						.pickerStyle(.wheel)
+						.accessibilityElement(children: .contain)
+						.accessibilityLabel("Game Announcements")
+					}
+				} header: {
+					settingsHeading("Speech and announcements")
+				}
+				.wordBopperSettingsRows()
+
+				Section {
+					VStack(alignment: .leading, spacing: 8) {
+						Text("Bubble Letter Style")
+							.fixedSize(horizontal: false, vertical: true)
+							.accessibilityHidden(true)
+						Picker("", selection: $settings.bubbleLetterStyle) {
+							ForEach(BubbleLetterStyle.allCases) { option in
+								Text(option.label)
+									.font(
+										.system(.body, design: option.fontDesign).weight(
+											.bold)
+									)
+									.tag(option)
+							}
+						}
+						.pickerStyle(.segmented)
+					}
+					.accessibilityElement(children: .contain)
+					.accessibilityLabel("Bubble Letter Style")
+
+					VStack(alignment: .leading, spacing: 8) {
+						Text("Bubble Text Color")
+							.fixedSize(horizontal: false, vertical: true)
+							.accessibilityHidden(true)
+						Picker("", selection: $settings.bubbleTextColorOption) {
+							ForEach(BubbleTextColorOption.allCases) { option in
+								Text(option.label).tag(option)
+							}
+						}
+						.pickerStyle(.segmented)
+					}
+					.accessibilityElement(children: .contain)
+					.accessibilityLabel("Bubble Text Color")
+
+					WordBopperMenuPicker(
+						title: "Bubble Color Theme",
+						selection: $settings.bubbleColorTheme,
+						options: BubbleColorTheme.options(for: vm.bubbleTextColorOption),
+						optionLabel: \.label
+					)
+
+					BubbleThemePreview(
+						textColorOption: vm.bubbleTextColorOption,
+						colorTheme: vm.bubbleColorTheme, letterStyle: vm.bubbleLetterStyle)
+				} header: {
+					settingsHeading("Appearance")
+				}
+				.wordBopperSettingsRows()
+
+				Section {
+					if GameViewModel.hasAudioDiagnostic {
+						Toggle("Enable game audio", isOn: $settings.gameAudioEnabled)
+					}
+					VStack(alignment: .leading, spacing: 8) {
+						Text("Sound Volume")
+							.fixedSize(horizontal: false, vertical: true)
+							.accessibilityHidden(true)
+						Slider(value: Binding(
+							get: { vm.soundVolume },
+							set: { value in
+								vm.soundVolume = value
+								vm.audio.previewSoundVolume()
+							}
+						), in: 0...1) {
 							Text("Sound Volume")
-								.accessibilityHidden(true)
-							Slider(value: Binding(
-								get: { vm.soundVolume },
-								set: { value in
-									vm.soundVolume = value
-									vm.audio.previewSoundVolume()
-								}
-							), in: 0...1) {
-								Text("Sound Volume")
-							}
-							.accessibilityValue("\(Int((vm.soundVolume * 100).rounded())) percent")
 						}
-						VStack(alignment: .leading, spacing: 8) {
-							Text("Music Volume")
-								.accessibilityHidden(true)
-							Slider(value: Binding(
-								get: { vm.musicVolume },
-								set: { value in
-									vm.musicVolume = value
-									vm.audio.previewMusicVolume()
-								}
-							), in: 0...1) {
-								Text("Music Volume")
-							}
-							.accessibilityValue("\(Int((vm.musicVolume * 100).rounded())) percent")
-						}
-						Toggle("Game Haptics", isOn: $settings.gameHapticsEnabled)
+						.accessibilityValue("\(Int((vm.soundVolume * 100).rounded())) percent")
 					}
-					.padding(.vertical, 8)
+					VStack(alignment: .leading, spacing: 8) {
+						Text("Music Volume")
+							.fixedSize(horizontal: false, vertical: true)
+							.accessibilityHidden(true)
+						Slider(value: Binding(
+							get: { vm.musicVolume },
+							set: { value in
+								vm.musicVolume = value
+								vm.audio.previewMusicVolume()
+							}
+						), in: 0...1) {
+							Text("Music Volume")
+						}
+						.accessibilityValue("\(Int((vm.musicVolume * 100).rounded())) percent")
+					}
+					Toggle("Game Haptics", isOn: $settings.gameHapticsEnabled)
+				} header: {
+					settingsHeading("Sound and feedback")
+				}
+				.wordBopperSettingsRows()
 
-					Text("Daily Bop")
-						.font(.headline)
-						.accessibilityAddTraits(.isHeader)
-						.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+				Section {
 					NavigationLink(value: Destination.dailyBopLanguages) {
 						Text("Daily Bop Languages")
 							.frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
@@ -207,20 +202,23 @@ struct SettingsView: View {
 					.accessibilityHint("Double-tap to choose your Daily Bop Languages")
 					.accessibilityValue(selectedDailyBopLanguages)
 					.accessibilityFocused($focusedSetting, equals: .dailyBopLanguages)
+				} header: {
+					settingsHeading("Daily Bop")
+				}
+				.wordBopperSettingsRows()
 
-					Text("Controls")
-						.font(.headline)
-						.accessibilityAddTraits(.isHeader)
-						.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+				Section {
 					Toggle("Left-Handed Mode", isOn: $settings.leftHandedMode)
 						.frame(minHeight: 56)
+				} header: {
+					settingsHeading("Controls")
+				}
+				.wordBopperSettingsRows()
 
-					WordBopperSupportSection()
+				WordBopperSupportSection()
+					.wordBopperSettingsRows()
 
-					Text("About")
-						.font(.headline)
-						.accessibilityAddTraits(.isHeader)
-						.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+				Section {
 					Button {
 						showingAbout = true
 					} label: {
@@ -228,12 +226,17 @@ struct SettingsView: View {
 							.frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
 					}
 					.accessibilityFocused($focusedSetting, equals: .about)
+				} header: {
+					settingsHeading("About")
 				}
-				.padding(.horizontal, 16)
-				.frame(maxWidth: .infinity, alignment: .leading)
+				.wordBopperSettingsRows()
 			}
-			.background(Color.wbBackground)
-			.ignoresSafeArea(edges: .horizontal)
+			.environment(\.defaultMinListRowHeight, 44)
+			.listRowSpacing(0)
+			.listSectionSpacing(0)
+			.textCase(nil)
+			.scrollContentBackground(.hidden)
+			.background(Color.wbBackground.ignoresSafeArea())
 			.foregroundStyle(Color.wbText)
 			.tint(Color.wbAccent5)
 			.toolbar {
@@ -243,20 +246,19 @@ struct SettingsView: View {
 				.wordBopperToolbarItem()
 			}
 			.wordBopperSheetSurface()
-			.navigationDestination(for: Destination.self) { destination in
-				switch destination {
-				case .help: SettingsHelpView()
-				case .dailyBopLanguages: DailyBopLanguagesView()
-				case .about: EmptyView()
-				}
+			.navigationDestination(for: Destination.self) { _ in
+				DailyBopLanguagesView()
 			}
 			.navigationTitle("Settings")
 			.navigationBarTitleDisplayMode(.inline)
 		}
 		.onChange(of: settingsPath) { previous, current in
-			if current.isEmpty, let destination = previous.last {
-				focusedSetting = destination
+			if current.isEmpty, previous.last == .dailyBopLanguages {
+				focusedSetting = .dailyBopLanguages
 			}
+		}
+		.sheet(isPresented: $showingHelp, onDismiss: { focusedSetting = .help }) {
+			SettingsHelpView()
 		}
 		.sheet(isPresented: $showingAbout, onDismiss: { focusedSetting = .about }) {
 			AboutWordBopperSheet()
@@ -267,13 +269,29 @@ struct SettingsView: View {
 		.preferredColorScheme(.dark)
 	}
 
+	private func settingsHeading(_ title: LocalizedStringKey) -> some View {
+		Text(title)
+			.font(.headline)
+			.foregroundStyle(Color.wbText)
+			.accessibilityAddTraits(.isHeader)
+			.fixedSize(horizontal: false, vertical: true)
+			.frame(minHeight: 44, alignment: .leading)
+	}
+
 	private var selectedDailyBopLanguages: String {
 		DictionaryLanguage.allCases
 			.filter { vm.isDailyBopLanguageEnabled($0) }
 			.map(\.label)
 			.joined(separator: ", ")
 	}
+}
 
+private extension View {
+	func wordBopperSettingsRows() -> some View {
+		listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+			.listRowBackground(Color.wbSurface)
+			.listRowSeparatorTint(Color.wbPanel)
+	}
 }
 
 private struct WordBopperMenuPicker<Selection: Hashable>: View {
@@ -289,6 +307,7 @@ private struct WordBopperMenuPicker<Selection: Hashable>: View {
 			}
 		} label: {
 			Text(title)
+				.font(.subheadline.weight(.semibold))
 				.foregroundStyle(Color.wbText)
 				.fixedSize(horizontal: false, vertical: true)
 		}
@@ -299,6 +318,7 @@ private struct WordBopperMenuPicker<Selection: Hashable>: View {
 		.lineLimit(nil)
 		.fixedSize(horizontal: false, vertical: true)
 		.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+		.wordBopperSettingsRows()
 	}
 }
 

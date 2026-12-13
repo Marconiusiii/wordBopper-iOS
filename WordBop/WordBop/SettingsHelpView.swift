@@ -1,7 +1,22 @@
 import SwiftUI
 
 struct SettingsHelpView: View {
+	@Environment(\.dismiss) private var dismiss
+
 	var body: some View {
+		NavigationStack {
+			helpContent
+				.toolbar {
+					ToolbarItem(placement: .topBarLeading) {
+						Button("Close") { dismiss() }
+					}
+					.wordBopperToolbarItem()
+				}
+		}
+		.presentationBackground(Color.wbBackground)
+	}
+
+	private var helpContent: some View {
 		List {
 			Text("Welcome to WordBopper! Tap letter bubbles, build words, and see where your vocabulary takes you. Race the clock, settle in for a leisurely bop, or take on a fresh word challenge. Find your favorite way to play and get bopping!")
 				.listRowBackground(Color.wbBackground)
