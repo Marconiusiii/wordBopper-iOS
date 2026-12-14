@@ -10,6 +10,56 @@ import Testing
 @testable import WordBop
 
 struct WordBopTests {
+	@MainActor
+	@Test func rejectedWordsEndTheAttempt() {
+		let defaults = UserDefaults.standard
+		let keys = ["wordBopGameMode", "wordBopNonStopMode", "wordBopBopAway"]
+		let saved = keys.map { ($0, defaults.object(forKey: $0)) }
+		defer {
+			for (key, value) in saved { defaults.set(value, forKey: key) }
+		}
+
+		let game = GameViewModel()
+		game.gameActive = true
+		game.secondsLeft = 30
+		let duplicate = DictionaryService.shared.dailyWord(for: game.dictionaryLanguage)
+		game.madeWords = [duplicate]
+
+		func check(_ mode: GameMode, _ reason: WordSubmissionFeedback.Rejection, bopAway: Bool = false) {
+			game.gameMode = mode
+			game.bopAway = bopAway
+			let word = reason == .duplicate ? duplicate : "qxz"
+			let letters = word.enumerated().map { index, letter in
+				Bubble(letter: String(letter), colorIndex: 0, row: 0, col: reason == .disconnected ? index * 2 : index)
+			}
+			game.bubbles = letters
+			for bubble in letters { game.tapBubble(bubble) }
+			let board = game.bubbles.map(\.id)
+			if bopAway { #expect(Set(board).isDisjoint(with: letters.map(\.id))) }
+			game.makeWord()
+
+			guard case .rejected(let actual) = game.wordSubmissionFeedback else {
+				Issue.record("Expected a rejected submission in \(mode)")
+				return
+			}
+			#expect(actual == reason)
+			#expect(game.selected.isEmpty)
+			#expect(game.secondsLeft == 30)
+			#expect(game.score == 0)
+			#expect(game.bubbles.map(\.id) == board)
+			game.tapBubble(game.bubbles[0])
+			#expect(game.selected.map(\.bubbleId) == [board[0]])
+			game.selected.removeAll()
+		}
+
+		for mode in GameMode.allCases {
+			check(mode, .invalid)
+			if mode != .bopple { check(mode, .invalid, bopAway: true) }
+		}
+		check(.bopple, .disconnected)
+		check(.bopple, .duplicate)
+	}
+
 	#if DEBUG
 	@MainActor
 	@Test func debugDailyBopFollowsConnectedRowsAndPreservesOtherBubbles() {

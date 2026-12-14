@@ -1067,33 +1067,33 @@ final class GameViewModel {
 
 	// MARK: - Make word
 
+	private func rejectWord(_ reason: WordSubmissionFeedback.Rejection) {
+		selected.removeAll()
+		audio.resetSelectSound()
+		audio.playInvalidSound()
+		haptics.invalidWord()
+		resetChainStreak()
+		wordSubmissionFeedback = .rejected(reason)
+	}
+
 	func makeWord() {
 		guard gameActive, !gamePaused, selected.count >= 3 else { return }
 		let word = currentWord.lowercased()
 
 		if gameMode == .bopple, !isFullyConnectedWord() {
-			audio.playInvalidSound()
-			haptics.invalidWord()
-			resetChainStreak()
-			wordSubmissionFeedback = .rejected(.disconnected)
+			rejectWord(.disconnected)
 			announce(GameplayAnnouncements.disconnectedBoppleWord, includeInLowVerbosity: true)
 			return
 		}
 
 		guard dictionary.contains(word, language: dictionaryLanguage) else {
-			audio.playInvalidSound()
-			haptics.invalidWord()
-			resetChainStreak()
-			wordSubmissionFeedback = .rejected(.invalid)
+			rejectWord(.invalid)
 			announce(GameplayAnnouncements.invalidWord(word, language: dictionaryLanguage), includeInLowVerbosity: true)
 			return
 		}
 
 		if gameMode == .bopple, madeWords.contains(word) {
-			audio.playInvalidSound()
-			haptics.invalidWord()
-			resetChainStreak()
-			wordSubmissionFeedback = .rejected(.duplicate)
+			rejectWord(.duplicate)
 			announce(GameplayAnnouncements.duplicateWord(word, language: dictionaryLanguage), includeInLowVerbosity: true)
 			return
 		}
